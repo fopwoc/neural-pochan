@@ -16,11 +16,12 @@ class Learner {
         file = new File(filepath);
     }
 
+    static boolean hack = true;
+
     static void TimeToLearn() {
         Out.info(0,"Learn");
         System.out.println(" ");
 
-        boolean hack = true;
         int tempSentences = 0;
         int tempWords = 0;
 
@@ -28,68 +29,68 @@ class Learner {
         List<String> text = null;
 
         while (hack) {
-            if (file != null){
-                Out.info(0,"Чтение из файла");
+            if (file != null) {
+                Out.info(0, "Чтение из файла");
                 try {
-                    text = Arrays.asList(new Scanner(file).useDelimiter("\\Z").next().split("[\\r\\n[^\\S]]+"));
+                    text = Arrays.asList(new Scanner(file).useDelimiter("\\Z").next().toLowerCase().split("[\\r\\n[^\\S]]+"));
                 } catch (FileNotFoundException e) {
                     e.printStackTrace();
                 }
             } else {
-                Out.info(0,"Ввод пользователем");
+                Out.info(0, "Ввод пользователем");
                 System.out.print("Напишите предложение: ");
                 input = new Scanner(System.in).nextLine();
                 System.out.println(" ");
-                Out.info(3,"request: "+ input);
+                Out.info(3, "request: " + input);
                 text = Arrays.asList(input.toLowerCase().split("[^\\S\\n]+"));
             }
 
             if (text.size() == 0) {
-                Out.alert(1,"Массив пуст!");
+                Out.alert(1, "Массив пуст!");
                 break;
             }
 
-            DatabaseWorker.sqlCreateDatabase("markov_chain");
-            DatabaseWorker.sqlCreateDatabase("markov_chain_generateinfo");
+            DatabaseWorker.sqlCreateDatabase(Main.PrimaryDatabase);
+            DatabaseWorker.sqlCreateDatabase(Main.SecondaryDatabase);
 
             DatabaseWorker.markov_chain_generateinfo("FirstWord", DropOther(false, text.get(0)));
 
-            for (int index = 0; index < text.size(); index++)
+            for (int index = 0; index < text.size(); index++){
                 if (index + 1 < text.size()) {
-
                     switch (text.get(index).charAt(text.get(index).length() - 1)) {
                         case '.':
                         case '?':
                         case '!':
-                            Out.info(2,text.get(index) + "  Конец предложения.  ");
+                            Out.info(2, text.get(index) + "  Конец предложения.  ");
                             tempSentences = tempSentences + 1;
                             tempWords = tempWords + 1;
                             //DatabaseWorker.markov_chain_main(DropOther(text.get(index)), DropOther(text.get(index + 1)));
                             //У нас же не должна выстраивать обычная связь между концом одного и началом другого предложения, ведь так?
                             //Так как Цепь Маркова не учитывает контекст, то и связи тут никакой нет.
-                            DatabaseWorker.markov_chain_generateinfo("FirstWord",DropOther(false, text.get(index + 1)));
+                            DatabaseWorker.markov_chain_generateinfo("FirstWord", DropOther(false, text.get(index + 1)));
                             DatabaseWorker.markov_chain_generateinfo("SentenceLengthList", String.valueOf(tempWords));
                             tempWords = 0;
                             break;
                         case ',':
-                            Out.info(2,text.get(index) + "  --->  " + text.get(index + 1));
+                            Out.info(2, text.get(index) + "  --->  " + text.get(index + 1));
                             tempWords = tempWords + 1;
                             DatabaseWorker.markov_chain_main(DropOther(true, text.get(index)), DropOther(false, text.get(index + 1)));
                             break;
                         default:
-                            Out.info(2,text.get(index) + "  --->  " + text.get(index + 1));
+                            Out.info(2, text.get(index) + "  --->  " + text.get(index + 1));
                             tempWords = tempWords + 1;
                             DatabaseWorker.markov_chain_main(DropOther(true, text.get(index)), DropOther(false, text.get(index + 1)));
                             break;
                     }
                 } else {
-                    Out.info(2,DropOther(true, text.get(index)) + "  Конец массива.");
+                    Out.info(2, DropOther(true, text.get(index)) + "  Конец массива.");
                     tempSentences = tempSentences + 1;
                     tempWords = tempWords + 1;
                     DatabaseWorker.markov_chain_generateinfo("SentenceLengthList", String.valueOf(tempWords));
                     tempWords = 0;
                 }
-
+                Out.progressbar(index, text.size());
+            }
             DatabaseWorker.markov_chain_sentenceaveragelength(text.size(), tempSentences);
             DatabaseWorker.markov_chain_generateinfo("SentencesPerRequest", String.valueOf(tempSentences));
             Out.info(1,"Всего предложений: " + tempSentences + ", слов в предложении: "+ text.size());
@@ -110,8 +111,8 @@ class Learner {
     }
 
     private static String DropOther(Boolean AlloyCollecting, String Input){
-        String ReturnResult = null;
-        String DropSymbolResult = Input.replaceAll( "[^\\p{L}\\p{Nd}]+", "" );
+        String ReturnResult;
+        String DropSymbolResult = Input.replaceAll( "ё", "е" ).replaceAll( "[^\\p{L}\\p{Nd}]+", "" );
         String DropNumberResult = Input.replaceAll( "[\\d]+", "" );
         Out.info(5, "Dropother -  Input: " + Input + " Symbol drop result: " + DropSymbolResult +" Number drop result: " + DropNumberResult);
 
