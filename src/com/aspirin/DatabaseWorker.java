@@ -1,16 +1,22 @@
 package com.aspirin;
 
 import java.sql.*;
+import java.util.Random;
 
 class DatabaseWorker {
 
     private static boolean connectionState;
     private static Connection connection;
+    private static Random rand = new Random();
     DatabaseWorker(String URL, String user, String password) {
+        if (URL == null || user == null || password == null){
+            throw new IllegalArgumentException();
+        }
         connectionState = connectToDB(URL, user, password);
     }
 
     private boolean connectToDB(String URL, String user, String password){
+        //noinspection finally
         try {
             //Class.forName("com.mysql.cj.jdbc.Driver");
             connection = DriverManager.getConnection(URL,user,password);
@@ -33,6 +39,7 @@ class DatabaseWorker {
 
         ResultSet resultSet = null;
 
+        //noinspection finally
         try {
             Statement stmt = connection.createStatement();
 
@@ -66,9 +73,9 @@ class DatabaseWorker {
         }
     }
 
-    static void markov_chain_main(String firstword, String secondword) {
-        markov_chain_createchain(firstword);
-        markov_chain_match(firstword, secondword);
+    static void markov_chain_main(String firesultSettword, String secondword) {
+        markov_chain_createchain(firesultSettword);
+        markov_chain_match(firesultSettword, secondword);
 
         Out.info(3,"Success, looking for next request");
         Out.info(3," ");
@@ -76,9 +83,9 @@ class DatabaseWorker {
 
     static void sqlCreateDatabase(String DBname) {
         try {
-            ResultSet rs = sendQuery("SHOW DATABASES LIKE '" + DBname + "'");
+            ResultSet resultSet = sendQuery("SHOW DATABASES LIKE '" + DBname + "'");
 
-            if (rs.next()) {
+            if (resultSet.next()) {
                 Out.info(3,"DataBase " + DBname + " exist");
             } else {
                 sendUpdate("CREATE DATABASE `" + DBname + "`;");
@@ -92,12 +99,12 @@ class DatabaseWorker {
     private static void markov_chain_createchain(String TableName){
         try{
             DatabaseMetaData md = connection.getMetaData();
-            ResultSet rs = md.getTables("markov_chain", null, TableName, null);
+            ResultSet resultSet = md.getTables(Main.PrimaryDatabase, null, TableName, null);
 
-            if (rs.next()) {
+            if (resultSet.next()) {
                 Out.info(3,"Table " + TableName + " exist");
             } else {
-                sendUpdate("CREATE TABLE `markov_chain`.`" + TableName + "` (`Word` varchar(80), `Matches` int(6));");
+                sendUpdate("CREATE TABLE `" + Main.PrimaryDatabase + "`.`" + TableName + "` (`Word` varchar(80), `Matches` int(6));");
                 Out.info(3,"Table " + TableName + " is not exist, so it was created");
             }
         } catch (SQLException e) {
@@ -107,12 +114,12 @@ class DatabaseWorker {
 
     private static void markov_chain_match(String TableName, String RowName) {
         try{
-            ResultSet resultSet = sendQuery("SELECT * FROM `markov_chain`.`" + TableName + "` WHERE Word = '" + RowName + "'");
+            ResultSet resultSet = sendQuery("SELECT * FROM `" + Main.PrimaryDatabase + "`.`" + TableName + "` WHERE Word = '" + RowName + "'");
             if(resultSet.next()) {
-                sendUpdate("UPDATE `markov_chain`.`" + TableName + "` SET Matches = Matches + 1 WHERE Word = '" + RowName + "'");
+                sendUpdate("UPDATE `" + Main.PrimaryDatabase + "`.`" + TableName + "` SET Matches = Matches + 1 WHERE Word = '" + RowName + "'");
                 Out.info(3,"Record " + RowName + " exist, +1 match");
             } else {
-                sendUpdate("INSERT INTO `markov_chain`.`" + TableName + "`(`Word`, `Matches`) VALUES ('" + RowName + "', 1);");
+                sendUpdate("INSERT INTO `" + Main.PrimaryDatabase + "`.`" + TableName + "`(`Word`, `Matches`) VALUES ('" + RowName + "', 1);");
                 Out.info(3,"Record " + RowName + " is not exist, so it was created");
             }
 
@@ -124,15 +131,15 @@ class DatabaseWorker {
     static void markov_chain_sentenceaveragelength(Integer WordsCount, Integer SentenceCount) {
         try{
             DatabaseMetaData md = connection.getMetaData();
-            ResultSet rs = md.getTables("markov_chain_generateinfo", null, "sentenceaveragelength", null);
+            ResultSet resultSet = md.getTables(Main.SecondaryDatabase, null, "sentenceaveragelength", null);
 
-            if (rs.next()) {
-                sendUpdate("UPDATE `markov_chain_generateinfo`.`sentenceaveragelength` SET Words = Words + " + WordsCount + ";");
-                sendUpdate("UPDATE `markov_chain_generateinfo`.`sentenceaveragelength` SET Sentences = Sentences + " + SentenceCount + ";");
+            if (resultSet.next()) {
+                sendUpdate("UPDATE `" + Main.SecondaryDatabase + "`.`sentenceaveragelength` SET Words = Words + " + WordsCount + ";");
+                sendUpdate("UPDATE `" + Main.SecondaryDatabase + "`.`sentenceaveragelength` SET Sentences = Sentences + " + SentenceCount + ";");
                 Out.info(3,"Table 'sentenceaveragelength' exist");
             } else {
-                sendUpdate("CREATE TABLE `markov_chain_generateinfo`.`sentenceaveragelength` (`Words` int(255), `Sentences` int(255));");
-                sendUpdate("INSERT INTO `markov_chain_generateinfo`.`sentenceaveragelength` (`Words`, `Sentences`) VALUES ('0', '0');");
+                sendUpdate("CREATE TABLE `" + Main.SecondaryDatabase + "`.`sentenceaveragelength` (`Words` int(255), `Sentences` int(255));");
+                sendUpdate("INSERT INTO `" + Main.SecondaryDatabase + "`.`sentenceaveragelength` (`Words`, `Sentences`) VALUES ('0', '0');");
                 Out.info(3,"Table 'sentenceaveragelength' is not exist, so it was created");
                 markov_chain_sentenceaveragelength(WordsCount, SentenceCount);
             }
@@ -144,19 +151,19 @@ class DatabaseWorker {
     static void markov_chain_generateinfo(String TableName, String Item) {
         try{
             DatabaseMetaData md = connection.getMetaData();
-            ResultSet rs = md.getTables("markov_chain_generateinfo", null, TableName, null);
+            ResultSet resultSet = md.getTables(Main.SecondaryDatabase, null, TableName, null);
 
-            if (rs.next()) {
-                ResultSet resultSet = sendQuery("SELECT * FROM `markov_chain_generateinfo`.`" + TableName + "` WHERE " + TableName + " = '" + Item + "';");
+            if (resultSet.next()) {
+                resultSet = sendQuery("SELECT * FROM `" + Main.SecondaryDatabase + "`.`" + TableName + "` WHERE " + TableName + " = '" + Item + "';");
                 if(resultSet.next()) {
-                    sendUpdate("UPDATE `markov_chain_generateinfo`.`" + TableName + "` SET Matches = Matches + 1 WHERE " + TableName + " = '" + Item + "';");
+                    sendUpdate("UPDATE `" + Main.SecondaryDatabase + "`.`" + TableName + "` SET Matches = Matches + 1 WHERE " + TableName + " = '" + Item + "';");
                     Out.info(3,"Record " + Item + " exist, +1 match");
                 } else {
-                    sendUpdate("INSERT INTO `markov_chain_generateinfo`.`" + TableName + "`(`" + TableName + "`, `Matches`) VALUES ('" + Item + "', 1);");
+                    sendUpdate("INSERT INTO `" + Main.SecondaryDatabase + "`.`" + TableName + "`(`" + TableName + "`, `Matches`) VALUES ('" + Item + "', 1);");
                     Out.info(3,"Record " + Item + " is not exist, so it was created");
                 }
             } else {
-                sendUpdate("CREATE TABLE `markov_chain_generateinfo`.`" + TableName + "` (`" + TableName + "` varchar(80), `Matches` int(6));");
+                sendUpdate("CREATE TABLE `" + Main.SecondaryDatabase + "`.`" + TableName + "` (`" + TableName + "` varchar(80), `Matches` int(6));");
                 Out.info(3,"Table `" + TableName + "` is not exist, so it was created");
                 markov_chain_generateinfo(TableName, Item);
             }
@@ -165,12 +172,93 @@ class DatabaseWorker {
         }
     }
 
-    static void resetDatabase() {
-        Out.alert(0,"СТИРАЮ ВСЮ БАЗУ ДАННЫХ");
-        sendUpdate("DROP DATABASE `markov_chain`;");
-        sendUpdate("DROP DATABASE `markov_chain_generateinfo`;");
-        Out.alert(0,"ВСЁ СТЁРТО!!!!");
+    static String markov_chain_getdata(String Database, String TableName, Integer GenerateType, Integer RandomLimit){
+        ResultSet resultSet;
+        try{
+            DatabaseMetaData md = connection.getMetaData();
+            resultSet = md.getTables(Database, null, TableName, null);
+
+            if (resultSet.next()) {
+                String OrderBy;
+                String Limit;
+                switch (GenerateType){
+                    case 1:
+                        OrderBy = "RAND()";
+                        Limit = "1";
+                        break;
+                    case 2:
+                        OrderBy = "`matches` DESC";
+                        Limit = "1";
+                        break;
+                    case 3:
+                        OrderBy = "`matches` DESC";
+                        Limit = String.valueOf(RandomLimit);
+                        break;
+                    default:
+                        OrderBy = "asdf placeholder";
+                        Limit = "asd";
+                        break;
+                }
+
+                resultSet = sendQuery("SELECT * FROM `" + Database + "`.`" + TableName + "` ORDER BY " + OrderBy + " LIMIT " + Limit + ";");
+                if (resultSet.next()){
+                    return GetRandomRow(resultSet).getString(1);
+                } else {
+                    Out.info(3,"Can't get data from " + TableName);
+                    return null;
+                }
+            } else {
+                Out.info(3,"Table `" + TableName + "` is not exist! Try to learn before generate!");
+                return null;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        Out.info(3,"BROKEN(" + Database + "." + TableName + ")");
+        return null;
     }
 
+    static void resetDatabase(String Database){
+        try {
+            ResultSet resultSet = sendQuery("SHOW DATABASES LIKE 'markov_chain'");
+            if (resultSet.next()) {
+                sendUpdate("DROP DATABASE `" + Database + "`;");
+                Out.info(3,"База " + Database + " стёрта");
+            } else {
+                Out.alert(3,"Базы " + Database + " и так не существует...");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
 
+    private static Integer GetResultSetSize(ResultSet resultSet){
+        int size = 0;
+        try {
+            resultSet.last();
+            size = resultSet.getRow();
+            resultSet.first();
+            Out.info(5,"ResultSet size is: " + size);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return size;
+    }
+
+    private static ResultSet GetRandomRow(ResultSet resultSet){
+        int RandomRowNumber = rand.nextInt(  (GetResultSetSize(resultSet))+1);
+
+        if (RandomRowNumber <= 0){
+            RandomRowNumber = 1;
+        }
+
+        Out.info(5, "Random num: " + RandomRowNumber);
+
+        try {
+            resultSet.absolute(RandomRowNumber);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return resultSet;
+    }
 }
