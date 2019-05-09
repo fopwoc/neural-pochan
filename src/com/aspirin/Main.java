@@ -11,13 +11,14 @@ public class Main {
             Out levels:
             -1 - без вывода в консоль
             0 - минимум информации
-            1 - выводяться размеры предложений и колличество слов, прогрессбары только тут. МНОГОПОТОЧНОСТЬ НАХУЙ ЛОМЕТ ПРОГРЕССБАР!
-            2 - выводиться как именно разбивается контент
+            1 - пишутся размеры предложений и колличество слов, прогрессбары только тут.
+            2 - выводиться как именно разбиваются и собираеться предложения.
             3 - пишуться все действия с базой данных
             4 - видно каждый запрос к базе данных
             5 - выводяться большинство переменных внутри методов
 
             Рекомендую использовать только уровень 1 если у вас больше одного потока.
+            Прогрессбары автоматом отключаться если у вас больше одного потока.
         */
         new Out(0);
         /*
@@ -33,7 +34,7 @@ public class Main {
             Если указать null, то будет обучаться на воде пользователя
             Если указать путь до txt файл в utf-8, то будет учиться на нём.
         */
-        new Learner("D:\\text2.txt");
+        new Learner(null); //"D:\\text2.txt"
         /*
             Generate:
             0 - Случаный тип
@@ -46,7 +47,7 @@ public class Main {
             MultiThread:
             Задаться число потоков и тип работы
         */
-        new MultiThread(20);
+        new MultiThread(9);
 
 
         try {
@@ -64,10 +65,10 @@ public class Main {
                 System.out.println("аргумент r - к хуям всё стереть");
                 break;
             case "-l":
-                Learner.TimeToLearn();
+                new MultiThread("learn");
                 break;
             case "-g":
-                Generate.TimeToGenerate();
+                new MultiThread("generate");
                 break;
             case "-r":
                 DatabaseWorker.resetDatabase(PrimaryDatabase);
@@ -83,7 +84,7 @@ public class Main {
     }
 }
 
-class MultiThread implements Runnable {
+class MultiThread extends Thread {
 
     private static String WorkType;
     static Integer Threads;
@@ -104,14 +105,13 @@ class MultiThread implements Runnable {
         MultiThread.WorkType = WorkType;
 
         for (int index = 1; index <= Threads; index++){
-            Out.info(0,"Running thread " + index);
             MultiThread thread = new MultiThread();
-            new Thread(thread).start();
+            thread.setName("Thread " + String.format("%0" + Threads.toString().length() + "d", index));
+            thread.start();
         }
     }
 
     public void run(){
-        //Out.info(0, String.valueOf(Thread.currentThread().getId()));
         switch (MultiThread.WorkType){
             case "learn":
                 Learner.TimeToLearn();

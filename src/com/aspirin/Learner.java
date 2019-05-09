@@ -16,19 +16,17 @@ class Learner {
         file = new File(filepath);
     }
 
-    static boolean hack = true;
-
     static void TimeToLearn() {
-        Out.info(0,"Learn");
+        Out.info(0,"Learning starts at " + Thread.currentThread().getName());
         System.out.println(" ");
 
         int tempSentences = 0;
         int tempWords = 0;
 
-        String input = null;
+        String input;
         List<String> text = null;
 
-        while (hack) {
+        while (true) {
             if (file != null) {
                 Out.info(0, "Чтение из файла");
                 try {
@@ -37,6 +35,11 @@ class Learner {
                     e.printStackTrace();
                 }
             } else {
+                if (MultiThread.Threads > 1){
+                    Out.info(0, "Ввод пользователем не может работать с многопотоком.");
+                    Out.info(0, "Запустите программу в один поток и пишите сколько душе егодно");
+                    System.exit(1);
+                }
                 Out.info(0, "Ввод пользователем");
                 System.out.print("Напишите предложение: ");
                 input = new Scanner(System.in).nextLine();
@@ -45,7 +48,7 @@ class Learner {
                 text = Arrays.asList(input.toLowerCase().split("[^\\S\\n]+"));
             }
 
-            if (text.size() == 0) {
+            if (text != null && text.size() == 0) {
                 Out.alert(1, "Массив пуст!");
                 break;
             }
@@ -54,7 +57,6 @@ class Learner {
             DatabaseWorker.sqlCreateDatabase(Main.SecondaryDatabase);
 
             DatabaseWorker.markov_chain_generateinfo("FirstWord", DropOther(false, text.get(0)));
-
             for (int index = 0; index < text.size(); index++){
                 if (index + 1 < text.size()) {
                     switch (text.get(index).charAt(text.get(index).length() - 1)) {
@@ -101,13 +103,9 @@ class Learner {
             System.out.println(" ");
 
             if (file != null){
-                hack = false;
-            } else {
-                hack = true;
+                break;
             }
-
         }
-
     }
 
     private static String DropOther(Boolean AlloyCollecting, String Input){

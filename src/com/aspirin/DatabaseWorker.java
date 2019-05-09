@@ -199,7 +199,6 @@ class DatabaseWorker {
                         Limit = "asd";
                         break;
                 }
-
                 resultSet = sendQuery("SELECT * FROM `" + Database + "`.`" + TableName + "` ORDER BY " + OrderBy + " LIMIT " + Limit + ";");
                 if (resultSet.next()){
                     return GetRandomRow(resultSet).getString(1);
