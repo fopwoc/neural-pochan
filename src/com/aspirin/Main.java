@@ -6,7 +6,6 @@ public class Main {
     static String SecondaryDatabase = "markov_chain_generateinfo";
 
     public static void main(String[] args){
-        String arguments = "";
         /*
             Out levels:
             -1 - без вывода в консоль
@@ -20,7 +19,7 @@ public class Main {
             Рекомендую использовать только уровень 1 если у вас больше одного потока.
             Прогрессбары автоматом отключаться если у вас больше одного потока.
         */
-        new Out(0);
+        new Out(1);
         /*
             Database:
             Код работате с базами MySQL и MariaDB. На всякий случай укажу что:
@@ -34,22 +33,25 @@ public class Main {
             Если указать null, то будет обучаться на воде пользователя
             Если указать путь до txt файл в utf-8, то будет учиться на нём.
         */
-        new Learner(null); //"D:\\text2.txt"
+        new Learner("D:\\text.txt");
         /*
             Generate:
             0 - Случаный тип
             1 - Кажрый раз случайное значение. RandomNumber не используеться.
             2 - Выбирает самое частое совпадение. RandomNumber не используеться.
-            3 - Выбирает n самых частых и берт случаное. n = RandomNumber
+            3 - Выбирает n самых частых и берёт случаное. n = RandomNumber
+
+            FirstWordsFullRandom - при true всегда выбирает случайное первое слово. При false использует общие праметры.
         */
-        new Generate(3,20);
+        new Generate(3,10, true);
         /*
             MultiThread:
-            Задаться число потоков и тип работы
+            Тут задаётся число потоков. По факту, их может быть бесконечно.
+            В данной версии многопоток работает только в генерации, ибо надо прикрутить апи...
         */
-        new MultiThread(9);
+        new MultiThread(1);
 
-
+        String arguments = ""; //тут можно тестить аргументы
         try {
             arguments = args[0];
         }
@@ -57,14 +59,15 @@ public class Main {
 
         switch (arguments){
             case "-help":
-                System.out.println("Neural pochan v. 0.1");
+                System.out.println("Neural pochan v. 0.2");
                 System.out.println("короче вот да");
                 System.out.println("аргумент l - учиться");
-                //System.out.println("аргумент f filepath - учить на файле");
                 System.out.println("аргумент g - расказывать охуительные истории");
                 System.out.println("аргумент r - к хуям всё стереть");
                 break;
             case "-l":
+                DatabaseWorker.sqlCreateDatabase(PrimaryDatabase);
+                DatabaseWorker.sqlCreateDatabase(SecondaryDatabase);
                 new MultiThread("learn");
                 break;
             case "-g":
@@ -77,25 +80,22 @@ public class Main {
             default:
                 Out.info(0,"Type -help to help");
 
-                new MultiThread("generate");
-
                 break;
         }
     }
 }
 
 class MultiThread extends Thread {
+    private static String WorkType = "learn";
+    static Integer ThreadsNum = 1;
 
-    private static String WorkType;
-    static Integer Threads;
-
-    private MultiThread() { }  //wtf?!
+    private MultiThread() { }  //800 iq
 
     MultiThread(Integer Threads) {
         if (Threads == null || Threads <= 0){
             throw new IllegalArgumentException();
         }
-        MultiThread.Threads = Threads;
+        MultiThread.ThreadsNum = Threads;
     }
 
     MultiThread(String WorkType) {
@@ -104,9 +104,9 @@ class MultiThread extends Thread {
         }
         MultiThread.WorkType = WorkType;
 
-        for (int index = 1; index <= Threads; index++){
+        for (int index = 1; index <= ThreadsNum; index++){
             MultiThread thread = new MultiThread();
-            thread.setName("Thread " + String.format("%0" + Threads.toString().length() + "d", index));
+            thread.setName(String.format("%0" + ThreadsNum.toString().length() + "d", index));
             thread.start();
         }
     }

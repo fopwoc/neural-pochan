@@ -2,6 +2,7 @@ package com.aspirin;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.format.DateTimeFormatter;
+import java.util.Objects;
 
 class Out {
     private static Integer MessegePrioiry = 2;
@@ -14,25 +15,27 @@ class Out {
 
     static void info(Integer MessagePriotiry, String message) {
         if (MessegePrioiry >= MessagePriotiry) {
-            System.out.println("[Info][" + Thread.currentThread().getName() + "] " + CurrentTime() + ": " + message);
+            System.out.println("[Info][Thread " + Thread.currentThread().getName() + "] " + CurrentTime() + ": " + message);
         }
     }
+
     static void alert(Integer MessagePriotiry, String message){
         if (MessegePrioiry >= MessagePriotiry) {
-            System.out.println("[ALERT][" + Thread.currentThread().getName() + "] " + CurrentTime() + ": " + message);
+            System.out.println("[ALERT][Thread " + Thread.currentThread().getName() + "] " + CurrentTime() + ": " + message);
         }
     }
 
     static void progressbar(Integer Current, Integer Total){
         Current = Current + 1;
-        if (MessegePrioiry == 1 && MultiThread.Threads == 1) {
+        if (MessegePrioiry == 1 && MultiThread.ThreadsNum == 1) {
             if (Current > Total){
                 throw new IllegalArgumentException();
             }
+
             timer("start");
-            System.out.print("\r" + "[prog][" + Thread.currentThread().getName() + "] " + CurrentTime() + ": " + Current + " of " + Total);
-            if (Current == Total){
-                System.out.print("\r" + "[prog][" + Thread.currentThread().getName() + "] " + CurrentTime() + ": Done, " + timer("stop") + "sec." + "\n");
+            System.out.print("\r" + "[prog][Thread " + Thread.currentThread().getName() + "] " + CurrentTime() + ": " + Current + " of " + Total);
+            if (Objects.equals(Current, Total)){
+                System.out.print("\r" + "[prog][Thread " + Thread.currentThread().getName() + "] " + CurrentTime() + ": Done, " + timer("stop") + " sec." + "\n");
             }
         }
     }
@@ -42,10 +45,10 @@ class Out {
         String ReturnTime;
         switch (Statement){
             case "start":
-                StartTime = System.currentTimeMillis();
+                if (StartTime == 0) StartTime = System.currentTimeMillis();
                 return null;
             case "stop":
-                ReturnTime = String.valueOf((System.currentTimeMillis() - StartTime));
+                ReturnTime = String.valueOf((double) (System.currentTimeMillis() - StartTime)/1000);
                 StartTime = 0;
                 return ReturnTime;
         }

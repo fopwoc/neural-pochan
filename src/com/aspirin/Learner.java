@@ -36,8 +36,9 @@ class Learner {
     }
 
     static void TimeToLearn() {
-        Out.info(0,"Learning starts at " + Thread.currentThread().getName());
-        List<String> TargetSentence = null;
+        Out.info(0,"Learning starts at Thread" + Thread.currentThread().getName());
+
+        List<String> TargetSentence;
         if (file == null) {
             if (MultiThread.ThreadsNum > 1) {
                 Out.info(0, "Ввод пользователем не может работать с многопотоком.");
@@ -107,10 +108,8 @@ class Learner {
 
             DatabaseWorker.markov_chain_sentenceaveragelength(TargetSentence.size(), tempSentences);
             DatabaseWorker.markov_chain_generateinfo("SentencesPerRequest", tempSentences);
-            Out.info(1,"Всего предложений: " + tempSentences + ", слов в предложении: "+ TargetSentence.size());
-            tempSentences = 0;
-            tempWords = 0;
 
+            Out.info(1,"Всего предложений: " + tempSentences + ", слов в предложении: "+ TargetSentence.size());
             Out.info(0,"Готово! Жду следующий реквест...");
         }
     }
@@ -137,3 +136,4 @@ class Learner {
         return ReturnResult;
     }
 }
+
