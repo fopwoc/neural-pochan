@@ -36,7 +36,7 @@ class Learner {
     }
 
     static void TimeToLearn() {
-        Out.info(0,"Learning starts at Thread" + Thread.currentThread().getName());
+        Out.info(0,"Learning starts at Thread " + Thread.currentThread().getName());
 
         List<String> TargetSentence;
         if (file == null) {

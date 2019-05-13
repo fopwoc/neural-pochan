@@ -17,7 +17,7 @@ class Generate {
     }
 
     static void TimeToGenerate() {
-        Out.info(0,"Generating starts at Thread" + Thread.currentThread().getName());
+        Out.info(0,"Generating starts at Thread " + Thread.currentThread().getName());
 
         while (true){
             ArrayList<String> Sentence = new ArrayList<>();
@@ -45,6 +45,7 @@ class Generate {
 
                 if (NextWord == null){
                     Out.alert(2, "Null в " + index + " шаге цикла, делаю откат на слово назад.");
+                    Sentence.remove(index);
                     NextWord = Sentence.get(index - 1);
                     index = index - 1;
                     infloop++;
